@@ -78,6 +78,9 @@ func new_game(cls: String, species: String, seed_in: int = -1) -> void:
 
 # --- God mode (R-28, D-21): temporary testing aid, remove before release (B-13) -------
 
+const GOD_GOLD := 999999   ## D-21: gold has no cap in the rules, so god mode uses this
+
+
 func is_god() -> bool:
 	return bool(hero.get("god", false))
 
@@ -97,6 +100,7 @@ func make_god() -> void:
 	hero["armor_bonus"] = 3
 	hero["potions"] = 9
 	hero["greater"] = 9
+	hero["gold"] = GOD_GOLD
 	hero["inspiration"] = true
 	var pools := _pool_maxes()
 	for k in pools:
