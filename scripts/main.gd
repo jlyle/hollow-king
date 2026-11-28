@@ -1762,11 +1762,9 @@ func _release_audio() -> void:
 	for t in _music_tweens:
 		if t != null and (t as Tween).is_valid():
 			(t as Tween).kill()
+	# Only stop the players. Unloading streams here can race the audio thread and crash.
 	for pl in music_players + sfx:
 		(pl as AudioStreamPlayer).stop()
-		(pl as AudioStreamPlayer).stream = null
-	music.clear()
-	sounds.clear()
 
 
 # --- Desktop controls (R-22) ---------------------------------------------------------------
