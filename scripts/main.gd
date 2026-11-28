@@ -309,6 +309,10 @@ func _build_title() -> void:
 	btn_start.add_theme_font_size_override("font_size", 26)
 	btn_start.pressed.connect(_on_start)
 	col.add_child(btn_start)
+	god_label = _label("GOD MODE ON  -  next New run starts at level 99 (type 1234 again to turn off)", 15, Color("ff3b3b"))
+	god_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	god_label.visible = false
+	col.add_child(god_label)
 	col.add_child(_spacer(18))
 
 	# Secondary actions: a row of equal buttons under the primary one
@@ -552,6 +556,8 @@ func _on_start() -> void:
 	Game.delete_save()
 	game = Game.new()
 	game.new_game(chosen_class, chosen_species)
+	if god_mode:
+		game.make_god()   # R-28: temporary testing aid
 	_enter_game()
 
 
@@ -592,7 +598,7 @@ func _refresh() -> void:
 	var nxt := game.xp_next()
 	status_label.text = "Floor %s - %s\n%s %s  Lv %s  HP %s  AC %s\nXP %s  Gold %s\n%s" % [
 		_val("%d/%d" % [game.floor_num, Game.MAX_FLOOR]), game.floor_theme["name"],
-		hd["species"], hd["cls"], _val(str(hd["level"])), _val("%d/%d" % [hd["hp"], hd["hp_max"]]),
+		hd["species"], hd["cls"], _val("99" if game.is_god() else str(hd["level"])), _val("%d/%d" % [hd["hp"], hd["hp_max"]]),
 		_val(str(game.hero_ac())), _val("%d/%s" % [hd["xp"], (str(nxt) if nxt > 0 else "max")]),
 		_val(str(hd["gold"])), String(game.status_extra()).replace("[", "[lb]")]
 	log_label.text = "\n".join(PackedStringArray(game.log_lines))
@@ -633,7 +639,7 @@ func _refresh() -> void:
 		btn_spells.visible = game.is_caster()
 		btn_spells.text = "Spells (%d)" % hd["slots"]
 		btn_spells.disabled = false
-	btn_descend.disabled = not game.on_stairs()
+	btn_descend.disabled = not game.on_stairs() and not game.is_god()
 	map_view.queue_redraw()
 
 	if game.over:
@@ -752,6 +758,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pause_panel.visible:
 		if key.keycode == KEY_ESCAPE:
 			pause_panel.hide()
+		get_viewport().set_input_as_handled()
+		return
+	# R-28 (temporary): typing 1 2 3 4 on the title screen toggles god mode.
+	if title_screen.visible and key.keycode in GOD_KEYS:
+		god_typed = (god_typed + str(GOD_KEYS[key.keycode])).right(4)
+		if god_typed == "1234":
+			god_typed = ""
+			god_mode = not god_mode
+			god_label.visible = god_mode
+			_play("levelup" if god_mode else "miss")
 		get_viewport().set_input_as_handled()
 		return
 	if key.keycode == KEY_ESCAPE:
@@ -1385,6 +1401,12 @@ func _save_and_title() -> void:
 
 ## Saves any run in progress, then closes the app.
 var _quitting := false
+
+# --- God mode (R-28): temporary testing aid, remove before release (B-13) ---
+const GOD_KEYS := {KEY_1: 1, KEY_2: 2, KEY_3: 3, KEY_4: 4, KEY_KP_1: 1, KEY_KP_2: 2, KEY_KP_3: 3, KEY_KP_4: 4}
+var god_mode := false
+var god_typed := ""
+var god_label: Label
 
 func _quit_game() -> void:
 	if _quitting:

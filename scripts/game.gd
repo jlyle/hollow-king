@@ -76,6 +76,34 @@ func new_game(cls: String, species: String, seed_in: int = -1) -> void:
 	start_floor(1)
 
 
+# --- God mode (R-28, D-21): temporary testing aid, remove before release (B-13) -------
+
+func is_god() -> bool:
+	return bool(hero.get("god", false))
+
+
+## Turns the hero into a "level 99" tester: rules use level 20 (SRD tables end there),
+## every score 30, 999 HP, +3 gear, full potions and resources.
+func make_god() -> void:
+	hero["god"] = true
+	hero["level"] = 20
+	hero["xp"] = GameData.XP_TABLE[GameData.XP_TABLE.size() - 1]
+	for k in hero["scores"]:
+		hero["scores"][k] = 30
+	hero["hp_max"] = 999
+	hero["hp"] = 999
+	hero["hit_dice"] = 20
+	hero["weapon_bonus"] = 3
+	hero["armor_bonus"] = 3
+	hero["potions"] = 9
+	hero["greater"] = 9
+	hero["inspiration"] = true
+	var pools := _pool_maxes()
+	for k in pools:
+		hero[k] = pools[k]
+	say("[color=#ff3b3b]GOD MODE: level 99, every stat maxed. For testing only.[/color]")
+
+
 func _make_hero(cls: String, species: String) -> void:
 	var c: Dictionary = GameData.CLASSES[cls]
 	var scores: Dictionary = c["scores"]
@@ -591,6 +619,8 @@ func spell_dc() -> int:
 ## Short extra status line for the HUD.
 func status_extra() -> String:
 	var parts: Array = []
+	if is_god():
+		parts.append("GOD MODE")
 	if is_caster():
 		parts.append("Slots %d/%d" % [hero["slots"], max_slots()])
 		parts.append("DC %d" % spell_dc())
@@ -762,10 +792,15 @@ func toggle_reckless() -> void:
 func player_descend() -> void:
 	if over:
 		return
-	if not on_stairs():
+	if is_god():   # R-28: descend from anywhere, even past a sealed stair
+		if floor_num >= MAX_FLOOR:
+			say("This is the last floor.")
+			return
+		say("[color=#ff3b3b]God mode: descending.[/color]")
+	elif not on_stairs():
 		say("You need to stand on the stairs (>).")
 		return
-	if stairs_sealed():
+	elif stairs_sealed():
 		say("[color=#ff6b6b]The stairs are sealed until the %s falls.[/color]" % _guardian_name())
 		return
 	var next := floor_num + 1
