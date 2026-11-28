@@ -34,6 +34,12 @@ const UPGRADE_PRICE := {1: 400, 2: 1500, 3: 3500}
 const POTION_PRICE := 50
 const GREATER_PRICE := 150
 
+## D-23: New Game+ tuning.
+const NG_HP := 1.5
+const NG_ATK := 2
+const NG_AC := 1
+const NG_REWARD := 1.5
+
 const PEACEFUL_SPELLS := ["healing_word", "cure_wounds"]
 const SANCTUM_DC := 13   ## D-20: Perception DC to find a secret door
 
@@ -59,6 +65,9 @@ var hero: Dictionary = {}
 var astar := AStarGrid2D.new()
 var over := false
 var won := false
+var ng_plus := false             ## D-23: New Game+ (set by the UI before new_game)
+var dust: Array = []             ## R-30: squares where the King's minions crumbled (for the cinematic)
+var boss_fall := Vector2i(-1, -1)  ## R-30: where the Hollow King fell
 var turn := 0
 var log_lines: Array = []
 var travel: Array = []
@@ -284,6 +293,11 @@ func _add_monster(md: Dictionary, p: Vector2i) -> Dictionary:
 	var m := md.duplicate(true)
 	m["hp_max"] = md["hp"]
 	m["hp"] = md["hp"]
+	if ng_plus:   # D-23
+		m["hp_max"] = int(ceil(int(md["hp"]) * NG_HP))
+		m["hp"] = m["hp_max"]
+		m["atk"] = int(md["atk"]) + NG_ATK
+		m["ac"] = int(md["ac"]) + NG_AC
 	m["pos"] = p
 	m["awake"] = false
 	m["no_regen"] = false
@@ -322,7 +336,7 @@ func save_run() -> void:
 		"floor_num": floor_num, "floor_theme": floor_theme, "w": w, "h": h,
 		"tiles": tiles, "explored": explored, "stairs": stairs,
 		"monsters": monsters, "items": items, "hero": hero, "sanctums": sanctums, "shop_pos": shop_pos,
-		"turn": turn, "log_lines": log_lines, "bonus_used": bonus_used,
+		"turn": turn, "log_lines": log_lines, "bonus_used": bonus_used, "ng_plus": ng_plus,
 	}
 	# Write to a temp file, then swap it in, so a kill mid-write never corrupts the save.
 	var f := FileAccess.open(SAVE_TMP, FileAccess.WRITE)
@@ -360,6 +374,7 @@ func load_run() -> bool:
 	turn = data["turn"]
 	log_lines = data["log_lines"]
 	bonus_used = data["bonus_used"]
+	ng_plus = bool(data.get("ng_plus", false))
 	if not hero.has("poisoned"):
 		hero["poisoned"] = 0
 	for m in monsters:
@@ -1308,7 +1323,7 @@ func _damage_monster(m: Dictionary, dmg: int, crit: bool, kind: String) -> void:
 
 
 func _kill(m: Dictionary) -> void:
-	var gained := int(int(m["xp"]) * XP_MULT)
+	var gained := int(int(m["xp"]) * XP_MULT * (NG_REWARD if ng_plus else 1.0))
 	hero["xp"] += gained
 	hero["kills"] += 1
 	say("The %s is destroyed! (+%d XP)" % [m["name"], gained])
@@ -1321,11 +1336,26 @@ func _kill(m: Dictionary) -> void:
 	if rng.randf() < 0.3 and not items.has(p) and p != stairs:
 		items[p] = "gold"
 	if m.get("boss", false):
-		won = true
-		over = true
-		fx("victory")
-		say("[color=#e8c170]The Hollow King crumbles to dust. The dungeon falls silent.[/color]")
+		_boss_falls(m)
 	_check_level_up()
+
+
+## R-30: the Hollow King's death. His minions crumble with him; the run is won.
+func _boss_falls(m: Dictionary) -> void:
+	won = true
+	over = true
+	boss_fall = m["pos"]
+	dust.clear()
+	for o in monsters:
+		if not is_same(o, m) and int(o["hp"]) > 0:
+			dust.append(o["pos"])
+			o["hp"] = 0
+	fx("victory")
+	say("[color=#c58bff]The Hollow King staggers. \"No... the crown... is...\"[/color]")
+	say("[color=#e8c170]His body cracks like old porcelain and bursts into golden light.[/color]")
+	if not dust.is_empty():
+		say("[color=#bfb6a3]Every creature he bound to this place crumbles to dust.[/color]")
+	say("[color=#ffd75e]The Hollow King is no more. The depths are free.[/color]")
 
 
 func _check_level_up() -> void:
@@ -2096,7 +2126,7 @@ func _pickup() -> void:
 			hero["greater"] += 1
 			say("You pick up a Potion of Greater Healing.")
 		"gold":
-			var g := rng.randi_range(5, 15) * floor_num
+			var g := int(rng.randi_range(5, 15) * floor_num * (NG_REWARD if ng_plus else 1.0))
 			hero["gold"] += g
 			say("You find %d gold." % g)
 		"weapon":
@@ -2106,7 +2136,7 @@ func _pickup() -> void:
 			hero["armor_bonus"] = mini(3, int(hero["armor_bonus"]) + 1)
 			say("[color=#7fe0ff]You find +%d armor![/color]" % hero["armor_bonus"])
 		"chest":
-			var g := rng.randi_range(25, 50) * floor_num
+			var g := int(rng.randi_range(25, 50) * floor_num * (NG_REWARD if ng_plus else 1.0))
 			hero["gold"] += g
 			say("[color=#ffd447]You open a treasure chest: %d gold![/color]" % g)
 

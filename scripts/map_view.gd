@@ -62,12 +62,51 @@ func _ready() -> void:
 
 ## Gentle idle bob in tile mode: redraw ~20 times a second.
 func _process(delta: float) -> void:
-	if not (use_tiles and is_visible_in_tree() and game != null):
+	if not ((use_tiles or _celebrate_start >= 0.0) and is_visible_in_tree() and game != null):
 		return
 	_anim_accum += delta
 	if _anim_accum >= 0.05:
 		_anim_accum = 0.0
 		queue_redraw()
+
+
+# --- R-30: Hollow King death cinematic ---
+var _celebrate_start := -1.0
+var _celebrate_at := Vector2i(-1, -1)
+var _celebrate_dust: Array = []
+
+
+func stop_celebration() -> void:
+	_celebrate_start = -1.0
+	_celebrate_dust.clear()
+
+
+func start_celebration(at: Vector2i, dust_cells: Array) -> void:
+	_celebrate_start = Time.get_ticks_msec() / 1000.0
+	_celebrate_at = at
+	_celebrate_dust = dust_cells.duplicate()
+	set_process(true)
+
+
+## Golden light spreading from where the King fell, and dust puffs where his minions stood.
+func _draw_celebration() -> void:
+	if _celebrate_start < 0.0:
+		return
+	var e := Time.get_ticks_msec() / 1000.0 - _celebrate_start
+	var centre := offset + (Vector2(_celebrate_at - origin) + Vector2(0.5, 0.5)) * cell
+	var r := cell * (1.0 + e * 9.0)
+	var a := clampf(0.55 - e * 0.08, 0.15, 0.55)
+	draw_texture_rect(glow_tex, Rect2(centre - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.85, 0.4, a * 2.0))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.86, 0.5, clampf(e * 0.06, 0.0, 0.22)))
+	if e < 2.5:
+		var k := e / 2.5
+		for p in _celebrate_dust:
+			var c := offset + (Vector2(p - origin) + Vector2(0.5, 0.6)) * cell
+			for i in 6:
+				var ang := i * TAU / 6.0 + p.x
+				var d := cell * (0.15 + 0.6 * k)
+				draw_circle(c + Vector2(cos(ang), sin(ang) * 0.6) * d - Vector2(0, cell * 0.4 * k),
+					cell * (0.14 + 0.1 * k), Color(0.75, 0.7, 0.62, 0.75 * (1.0 - k)))
 
 
 func _tile(tname: String, pos: Vector2, mod: Color = Color.WHITE, scale: float = 1.0) -> void:
@@ -95,6 +134,7 @@ func _draw() -> void:
 
 	if use_tiles and atlas != null:
 		_draw_tiles(rows)
+		_draw_celebration()
 		return
 
 	var fs := int(cell * 0.8)
@@ -126,6 +166,7 @@ func _draw() -> void:
 			_draw_ascii_cell(p, cell_pos, terrain, mon, lit, wall_col, floor_col, sealed, fs, baseline)
 			if not mon.is_empty():
 				_draw_target_and_health(mon, cell_pos)
+	_draw_celebration()
 
 
 func _draw_target_and_health(mon: Dictionary, cell_pos: Vector2) -> void:
@@ -275,6 +316,8 @@ func _draw_tiles(rows: int) -> void:
 			_shadow(pos, 0.32)
 			var alpha := 0.45 if game.hero["hidden"] else 1.0
 			_tile("hero_" + String(game.hero["cls"]).to_lower(), pos + Vector2(0, bob - cell * 0.05), Color(1, 1, 1, alpha))
+			if game.hero.get("crowned", false):   # D-23 reward
+				_tile("crown", pos + Vector2(0, bob - cell * 0.66), Color(1, 1, 1, alpha), 0.42)
 
 	# 3. Lighting: darkness grows with distance from the hero; remembered squares are dim and cool.
 	var sp: Dictionary = GameData.SPECIES[game.hero["species"]]

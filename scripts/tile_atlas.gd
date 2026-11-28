@@ -86,4 +86,5 @@ const INDEX := {
 	"chest": 78,
 	"fountain": 79,
 	"merchant": 80,
+	"crown": 81,
 }

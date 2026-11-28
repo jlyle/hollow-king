@@ -482,6 +482,22 @@ def merchant():
     return resized(img, 0.9)
 
 
+def crown_icon():
+    """Victory crown (R-30): drawn on the victory screen and, small, on a crowned hero's head."""
+    img = canvas()
+    g = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(g).ellipse([20, 30, 236, 236], fill=120)
+    img.paste(Image.new("RGBA", (S, S), C("ffe27a")), (0, 0), g.filter(ImageFilter.GaussianBlur(20)))
+    shape(img, "poly", [(40, 200), (34, 80), (86, 132), (128, 52), (170, 132), (222, 80), (216, 200)],
+          C("f0c43a"), w=OW, gloss=0.6)
+    shape(img, "rrect", [40, 180, 216, 214], C("d9a62a"), radius=8, w=OW, gloss=0.3)
+    for x, col in [(84, "d02a4a"), (128, "3a7ad8"), (172, "2fae5a")]:
+        shape(img, "ellipse", [x - 13, 184, x + 13, 210], C(col), w=5, gloss=0.6)
+    for x, y in [(34, 80), (128, 52), (222, 80)]:
+        shape(img, "ellipse", [x - 12, y - 12, x + 12, y + 12], C("fff3b0"), w=5, gloss=0.5)
+    return img
+
+
 # --------------------------------------------------------------------------- characters
 
 def feet(img, col, y=212, spread=26):
@@ -889,6 +905,7 @@ def main():
     add("chest", chest())
     add("fountain", fountain())
     add("merchant", merchant())      # R-29
+    add("crown", crown_icon())       # R-30
 
     rows = (len(TILES) + COLS - 1) // COLS
     atlas = Image.new("RGBA", (COLS * CELL, rows * CELL), (0, 0, 0, 0))

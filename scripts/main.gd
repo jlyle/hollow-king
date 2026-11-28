@@ -116,12 +116,12 @@ var settings_panel: Control
 const SETTINGS_PATH := "user://settings.cfg"
 const SOUNDS := ["step", "hit", "crit", "miss", "hurt", "kill", "spell", "heal", "pickup",
 	"levelup", "descend", "death", "victory", "enemy_spell", "summon"]
-var settings := {"sound": true, "music": true, "music_vol": 1, "tiles": true, "zoom": 1, "fullscreen": false}   ## R-23: tiles by default; R-26 music
+var settings := {"sound": true, "music": true, "music_vol": 1, "ng_plus": false, "tiles": true, "zoom": 1, "fullscreen": false}   ## R-23: tiles by default; R-26 music
 var sounds := {}
 var sfx: Array = []
 var sfx_i := 0
 # --- Music (R-26, D-18) ---
-const MUSIC_TRACKS := ["title", "cellars", "warrens", "caverns", "crypts", "forge", "boss"]
+const MUSIC_TRACKS := ["title", "cellars", "warrens", "caverns", "crypts", "forge", "boss", "victory"]
 const AREA_MUSIC := {"Sunken Cellars": "cellars", "Goblin Warrens": "warrens", "Flooded Caverns": "caverns",
 		"Bone Crypts": "crypts", "Infernal Forge": "forge", "Throne of the Hollow King": "boss"}
 const MUSIC_VOL_NAMES := ["Quiet", "Normal", "Loud"]
@@ -147,9 +147,12 @@ func _ready() -> void:
 	_build_game()
 	_build_overlay()
 	_load_settings()
+	_load_hof()   # R-30, D-24
 	_build_audio()
 	_build_spells()
 	_build_shop()
+	_build_victory()
+	_build_hof()
 	_build_pause()
 	_build_controls()
 	_build_settings()
@@ -315,13 +318,22 @@ func _build_title() -> void:
 	god_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	god_label.visible = false
 	col.add_child(god_label)
+	# R-30 / D-23: unlocked after the first win
+	ng_check = CheckButton.new()
+	ng_check.text = "New Game+  (monsters +50% HP, +2 to hit, +1 AC; +50% XP and gold)"
+	ng_check.add_theme_font_size_override("font_size", 17)
+	ng_check.toggled.connect(_on_ng_toggled)
+	col.add_child(ng_check)
+	crowns_label = _label("", 17, Color("ffd75e"))
+	crowns_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(crowns_label)
 	col.add_child(_spacer(18))
 
 	# Secondary actions: a row of equal buttons under the primary one
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	col.add_child(row)
-	for pair in [["Controls", _show_controls], ["Settings", _show_settings], ["Credits", _show_credits], ["Quit", _quit_game]]:
+	for pair in [["Controls", _show_controls], ["Settings", _show_settings], ["Hall of Fame", _show_hof], ["Credits", _show_credits], ["Quit", _quit_game]]:
 		row.add_child(_secondary_button(pair[0], pair[1]))
 	col.add_child(_spacer(14))
 	var foot := _label("5E compatible  ·  Rules from SRD 5.2.1 (CC-BY-4.0), see Credits", 12, c_muted.darkened(0.25))
@@ -521,6 +533,9 @@ func _show_title() -> void:
 	overlay.hide()
 	_update_music()
 	_update_desc()
+	victory_panel.hide()
+	hof_panel.hide()
+	_update_title_unlocks()
 	var saved := Game.read_save()
 	btn_continue.visible = not saved.is_empty()
 	if saved.is_empty():
@@ -557,7 +572,9 @@ func _update_desc() -> void:
 func _on_start() -> void:
 	Game.delete_save()
 	game = Game.new()
+	game.ng_plus = settings["ng_plus"] and _wins() > 0        # D-23
 	game.new_game(chosen_class, chosen_species)
+	game.hero["crowned"] = _wins() > 0                         # D-23 cosmetic
 	if god_mode:
 		game.make_god()   # R-28: temporary testing aid
 	_enter_game()
@@ -575,6 +592,9 @@ func _on_continue() -> void:
 
 func _enter_game() -> void:
 	music_boss_seen = -1
+	victory_started = false
+	victory_panel.hide()
+	map_view.stop_celebration()
 	map_view.game = game
 	title_screen.hide()
 	game_screen.show()
@@ -651,8 +671,11 @@ func _refresh() -> void:
 	if game.over:
 		_stop_travel()
 		if game.won:
-			overlay_label.text = "VICTORY\n\nThe Hollow King is dust.\n\nLevel %d %s %s\n%d kills - %d gold\nSeed %d" % [
-				hd["level"], hd["species"], hd["cls"], hd["kills"], hd["gold"], game.seed_value]
+			if not victory_started:   # R-30
+				victory_started = true
+				_record_win()
+				_start_cinematic()
+			return
 		else:
 			overlay_label.text = "YOU DIED\n\nSlain by %s\non floor %d (%s).\n\nLevel %d %s %s\n%d kills - %d gold\nSeed %d" % [
 				game.death_cause, game.floor_num, game.floor_theme["name"],
@@ -759,6 +782,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if spells_panel.visible:
 		if key.keycode in [KEY_ESCAPE, KEY_R]:
 			_hide_spells()
+		get_viewport().set_input_as_handled()
+		return
+	if hof_panel.visible:
+		if key.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			hof_panel.hide()
+		get_viewport().set_input_as_handled()
+		return
+	if victory_panel.visible:
+		if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+			_show_title()
 		get_viewport().set_input_as_handled()
 		return
 	if shop_panel.visible:
@@ -875,6 +908,228 @@ func _on_spells() -> void:
 		_refresh()
 	elif game.is_caster():
 		_show_spells()
+
+
+# --- Defeating the Hollow King (R-30, D-23, D-24) ---------------------------------------
+
+const HOF_PATH := "user://hall_of_fame.save"
+const HOF_KEEP := 20
+const CINEMATIC_TIME := 4.0
+const EPILOGUES := {
+	"Fighter": "You climb into daylight with a notched blade and a story no tavern will believe. Kings will want you at their side; you will want a long nap.",
+	"Rogue": "Nobody saw you leave. By morning the King's treasury is lighter, the bards are confused, and you are three towns away.",
+	"Wizard": "You pocket a shard of the Hollow Crown for study. The academy will call it reckless. They will also call it a doctoral thesis.",
+	"Cleric": "You consecrate the throne room so nothing like him rises again, then lead the lost souls of the depths up into the light.",
+	"Barbarian": "You roar until the cavern ceiling sheds dust, then carry the King's throne home as a very large chair.",
+	"Ranger": "The tunnels fall quiet. You mark the trail out for others and walk into the forest, where the air finally smells clean.",
+}
+
+var victory_started := false
+var victory_panel: ColorRect
+var victory_title: Label
+var victory_text: RichTextLabel
+var hof: Array = []
+var hof_panel: ColorRect
+var hof_list: RichTextLabel
+var ng_check: CheckButton
+var crowns_label: Label
+var _last_unlock := ""
+
+
+func _wins() -> int:
+	return hof.size()
+
+
+func _load_hof() -> void:
+	hof = []
+	if FileAccess.file_exists(HOF_PATH):
+		var f := FileAccess.open(HOF_PATH, FileAccess.READ)
+		if f != null:
+			var data = f.get_var()
+			f.close()
+			if data is Array:
+				hof = data
+
+
+func _save_hof() -> void:
+	var f := FileAccess.open(HOF_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_var(hof)
+		f.close()
+
+
+## D-24: newest first, last HOF_KEEP kept.
+func _record_win() -> void:
+	var first := _wins() == 0
+	var hd: Dictionary = game.hero
+	hof.push_front({
+		"date": Time.get_date_string_from_system(), "cls": hd["cls"], "species": hd["species"],
+		"level": 99 if game.is_god() else int(hd["level"]), "turns": game.turn, "kills": hd["kills"],
+		"gold": hd["gold"], "seed": game.seed_value, "ng_plus": game.ng_plus, "god": game.is_god(),
+	})
+	while hof.size() > HOF_KEEP:
+		hof.pop_back()
+	_save_hof()
+	_last_unlock = "UNLOCKED: a golden crown for your heroes, and New Game+ on the title screen." if first else ""
+
+
+func _update_title_unlocks() -> void:
+	var n := _wins()
+	ng_check.visible = n > 0
+	ng_check.set_pressed_no_signal(bool(settings["ng_plus"]))
+	crowns_label.visible = n > 0
+	crowns_label.text = "Crowns won: %d" % n
+
+
+func _on_ng_toggled(on: bool) -> void:
+	settings["ng_plus"] = on
+	_save_settings()
+
+
+## Shake, flash, light and dust on the map; then the victory screen.
+func _start_cinematic() -> void:
+	map_view.start_celebration(game.boss_fall, game.dust)
+	_update_music()   # boss music fades out
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 0.92, 0.0)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(flash)
+	var tw := create_tween()
+	tw.tween_property(flash, "color:a", 0.85, 0.12)
+	tw.tween_property(flash, "color:a", 0.0, 1.2)
+	tw.tween_callback(flash.queue_free)
+	var base := map_view.position
+	var shake := create_tween()
+	for i in 14:
+		var amp := 14.0 * (1.0 - i / 14.0)
+		shake.tween_property(map_view, "position", base + Vector2(randf_range(-amp, amp), randf_range(-amp, amp)), 0.05)
+	shake.tween_property(map_view, "position", base, 0.05)
+	get_tree().create_timer(CINEMATIC_TIME).timeout.connect(_show_victory)
+
+
+func _build_victory() -> void:
+	var panel := ColorRect.new()
+	panel.color = Color(0.03, 0.025, 0.05, 0.96)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+	victory_panel = panel
+	var c := CenterContainer.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(c)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(820, 0)
+	v.add_theme_constant_override("separation", 14)
+	c.add_child(v)
+	var crown := TextureRect.new()
+	var at := AtlasTexture.new()
+	at.atlas = load("res://art/tiles.png")
+	var idx: int = TileAtlas.INDEX.get("crown", 0)
+	at.region = Rect2((idx % TileAtlas.COLS) * TileAtlas.CELL, (idx / TileAtlas.COLS) * TileAtlas.CELL, TileAtlas.CELL, TileAtlas.CELL)
+	crown.texture = at
+	crown.custom_minimum_size = Vector2(150, 150)
+	crown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crown.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	v.add_child(crown)
+	victory_title = _label("VICTORY", 64, Color("ffd75e"))
+	victory_title.add_theme_font_override("font", _spaced(10, 0.5))
+	victory_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(victory_title)
+	victory_text = RichTextLabel.new()
+	victory_text.bbcode_enabled = true
+	victory_text.fit_content = true
+	victory_text.scroll_active = false
+	victory_text.add_theme_font_size_override("normal_font_size", 20)
+	victory_text.add_theme_color_override("default_color", Color(0.9, 0.87, 0.78))
+	v.add_child(victory_text)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var b1 := _secondary_button("Hall of Fame", _show_hof)
+	b1.custom_minimum_size = Vector2(0, 72)
+	row.add_child(b1)
+	var b2 := Button.new()
+	b2.text = "New Run  (Enter)"
+	b2.custom_minimum_size = Vector2(0, 72)
+	b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b2.add_theme_font_size_override("font_size", 24)
+	b2.pressed.connect(_show_title)
+	_style_primary(b2, true)
+	row.add_child(b2)
+	panel.hide()
+
+
+func _show_victory() -> void:
+	if game == null or not game.won:
+		return
+	var hd: Dictionary = game.hero
+	var stats := "[center][color=#bfb6a3]%s[/color]\n\n" % EPILOGUES.get(String(hd["cls"]), "")
+	stats += "[color=#ffd75e]%s %s[/color]  -  Level %s  -  Floors 20/20%s%s\n" % [
+		hd["species"], hd["cls"], "99" if game.is_god() else str(hd["level"]),
+		"  -  [color=#ff6b6b]NEW GAME+[/color]" if game.ng_plus else "", "  -  [color=#ff3b3b]GOD MODE[/color]" if game.is_god() else ""]
+	stats += "%d turns  -  %d kills  -  %d gold  -  seed %d" % [game.turn, hd["kills"], hd["gold"], game.seed_value]
+	if _last_unlock != "":
+		stats += "\n\n[color=#7fe08a]%s[/color]" % _last_unlock
+	stats += "[/center]"
+	victory_text.text = stats
+	victory_panel.show()
+	victory_title.pivot_offset = victory_title.size / 2.0
+	victory_title.scale = Vector2(0.6, 0.6)
+	var tw := create_tween()
+	tw.tween_property(victory_title, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_update_music()   # victory fanfare
+
+
+func _build_hof() -> void:
+	var panel := ColorRect.new()
+	panel.color = Color(0.03, 0.03, 0.05, 0.97)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+	hof_panel = panel
+	var c := CenterContainer.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(c)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(900, 0)
+	v.add_theme_constant_override("separation", 14)
+	c.add_child(v)
+	var title := _label("HALL OF FAME", 40, Color("ffd75e"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	hof_list = RichTextLabel.new()
+	hof_list.bbcode_enabled = true
+	hof_list.custom_minimum_size = Vector2(0, 560)
+	hof_list.add_theme_font_size_override("normal_font_size", 19)
+	hof_list.add_theme_color_override("default_color", Color(0.9, 0.87, 0.78))
+	v.add_child(hof_list)
+	var close := Button.new()
+	close.text = "Close  (Esc)"
+	close.custom_minimum_size = Vector2(0, 66)
+	close.pressed.connect(hof_panel.hide)
+	v.add_child(close)
+	panel.hide()
+
+
+func _show_hof() -> void:
+	if hof.is_empty():
+		hof_list.text = "[center]\n\nNo one has defeated the Hollow King yet.\n\nBe the first.[/center]"
+	else:
+		var t := "[table=7]"
+		for h in ["Date", "Hero", "Lv", "Turns", "Kills", "Gold", ""]:
+			t += "[cell][color=#8d8a99]%s   [/color][/cell]" % h
+		for e in hof:
+			var tags := ""
+			if e.get("ng_plus", false):
+				tags += "[color=#ff6b6b]NG+[/color] "
+			if e.get("god", false):
+				tags += "[color=#ff3b3b]GOD[/color]"
+			for val in [e["date"], "[color=#ffd75e]%s %s[/color]" % [e["species"], e["cls"]], e["level"], e["turns"], e["kills"], e["gold"], tags]:
+				t += "[cell]%s   [/cell]" % str(val)
+		hof_list.text = t + "[/table]"
+	hof_panel.show()
 
 
 # --- Shop (R-29, D-22) ---------------------------------------------------------------
@@ -1075,7 +1330,7 @@ func _wanted_music() -> String:
 	if game == null or not game_screen.visible:
 		return music_now
 	if game.over:
-		return ""
+		return "victory" if game.won and victory_panel.visible else ""   # R-30
 	var track: String = AREA_MUSIC.get(String(game.floor_theme.get("name", "")), "cellars")
 	if game.stairs_sealed():
 		for m in game.monsters:

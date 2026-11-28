@@ -55,6 +55,7 @@ Saves and settings live in `~/.local/share/godot/app_userdata/Depths of the Holl
 | **Graphics** | Warm, chunky cartoon art in the spirit of Spelunky 2, all original: textured rock walls with front faces, a look per area, a sprite for every class and monster, shadows, torchlight and a gentle idle bob. ASCII mode is still one switch away. |
 | **Hidden sanctuaries** | 0-3 secret rooms per floor (floors 1-19) behind hidden doors: treasure chests and/or potions, a healing fountain, and no monsters allowed. Find them by bumping walls, searching (Space) or a keen eye. |
 | **Shops** | A merchant on floors 5, 10, 15 and 19 sells potions and weapon/armor upgrades for gold (+1 to +3 by depth). Walk into him to trade. |
+| **Victory** | Killing the Hollow King: death cinematic, victory screen with a class epilogue and fanfare, a Hall of Fame, and unlocks (a crown for your heroes and a harder New Game+). |
 | **Sound, music, settings** | 15 original sound effects; cheesy 90s-MIDI-style background music (title, one track per area, boss), crossfaded; `M` toggles music. **Settings** (title screen or pause menu): sound, music, music volume, tiles, map zoom, fullscreen; remembered between sessions. |
 | **Desktop UX** | Map across the top; under it a strip with status, message log and buttons (each labelled with its key). **Explore** auto-walks to unexplored areas. Resizable window, F11 fullscreen. In-game **Controls** screen (? / F1) lists every key, click and map symbol. |
 

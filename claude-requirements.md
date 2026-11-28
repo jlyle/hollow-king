@@ -57,6 +57,7 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 | R-27 | Hidden sanctuaries: 0-3 secret rooms per floor holding treasure and/or healing potions; monsters can't enter them and the hero heals inside | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28. Floors 1-19. See 5.11, D-20. |
 | R-28 | **God mode (temporary testing aid):** typing `1` `2` `3` `4` on the title screen toggles it; the next **new** run starts as a level-99 hero with every stat maxed | Built; awaiting Jim's playtest. **Temporary: remove before release (B-13)** | Asked for by Jim 2026-11-28 "for testing levels". Title-screen only. See D-21. |
 | R-29 | Shops on floors 5, 10, 15 and 19 selling level-appropriate gear for gold | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28. See 5.12, D-22. |
+| R-30 | Killing the Hollow King is a special moment: death cinematic, victory screen with fanfare, Hall of Fame, and unlocks for future runs | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28 (all four options chosen). See 5.13, D-23, D-24. |
 
 ---
 
@@ -86,6 +87,8 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 | D-20 | How sanctuaries work | Hidden behind a secret door that looks like wall. Found by **bumping** the wall, by **passive Perception** (10 + WIS + proficiency for Rogue/Ranger) ≥ 13 when next to it, or by **searching** (Wait/Space within 2 squares: d20 + WIS (+prof) vs DC 13). A "faint draft" message hints when you pass within 2 squares. Inside (and in the doorway): monsters can't enter or attack you and lose interest; you heal 10% of max HP (min 1) per turn and poison ends. The peace works both ways: no attacks or harmful spells from inside (healing spells allowed). Unlimited healing is deliberate (Jim's request); time doesn't pass elsewhere, so it doesn't make monsters stronger. | 2026-11-28 |
 | D-21 | How god mode works | Shown as **Lv 99**, but rules use level 20 (the SRD tables stop at 20): all ability scores 30, 999 HP, +3 weapon and armor, 9 of each potion, 999,999 gold, every class resource and spell slot full. A red **GOD MODE** label shows on the title screen and in the status panel. Extra for testing floors: **Descend (Enter) works anywhere**, even with the stairs sealed. Only applies to runs started with **New run** while it's on; it is saved with that run. | 2026-11-28 |
 | D-22 | Shop stock and prices | A merchant stands next to the arrival square; walk into him to open the shop (no turn used; nothing moves while it's open). Stock scales with the floor tier; upgrades **set** your bonus to that tier (they don't stack with finds). Prices follow the SRD rarity bands loosely and the gold you can expect by that floor: see 5.12. Monsters can't stand on or pass through the merchant. | 2026-11-28 |
+| D-23 | Rewards for winning | First win unlocks two things, kept on this PC: (1) a **golden crown** drawn on your hero in every later run; (2) **New Game+**, an opt-in switch on the title screen: monsters have +50% HP, +2 to hit and +1 AC; you get +50% XP and gold. NG+ wins are marked in the Hall of Fame. | 2026-11-28 |
+| D-24 | Hall of Fame storage | Wins saved to `user://hall_of_fame.save` (Flatpak: under `~/.var/app/...`), newest first, last 20 kept; separate from the run save so permadeath never deletes it. Each entry: date, class, species, level, turns, kills, gold, seed, NG+, god mode. God-mode wins are listed (tagged GOD) and count toward unlocks while god mode exists (R-28). | 2026-11-28 |
 
 ---
 
@@ -252,6 +255,12 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 - An upgrade is greyed out if your weapon or armor is already that good, and any item you can't afford is greyed out.
 - Expected gold for comparison: roughly 600-800 by floor 5, 2,000-3,000 by 10, 5,000+ by 15 (more with sanctuary chests, R-27).
 
+### 5.13 Defeating the Hollow King (R-30, D-23, D-24)
+- **Cinematic (about 4 s):** the screen shakes and flashes white; every other monster on the floor crumbles to dust (puffs where they stood, no XP); golden light floods out from where the King fell; the boss music stops and the victory sound plays; dramatic log lines.
+- **Victory screen:** large golden crown, "VICTORY", a short epilogue for your class, run stats (class, species, level, turns, kills, gold, floors 20/20, NG+, seed), a note of anything newly unlocked, and buttons **Hall of Fame** and **New Run**. A looping cheesy victory fanfare (`music_victory.ogg`, D-18) plays.
+- **Hall of Fame:** title-screen button and a crown counter ("Crowns won: N"); a panel lists past wins (D-24).
+- **Unlocks (D-23):** crown on the hero sprite and the New Game+ switch, both from the first win on.
+
 ---
 
 ## 6. Constraints (platform and legal)
@@ -332,3 +341,4 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 | 2026-11-28 | R-28 god mode (D-21) added as a temporary testing aid; B-13 to remove it before release. |
 | 2026-11-28 | D-21: god mode also starts with 999,999 gold. |
 | 2026-11-28 | R-29 shops (D-22, 5.12) added; 5.5 notes gold is spent at shops. Merchant tile added. |
+| 2026-11-28 | R-30 boss victory (5.13), D-23 rewards (crown, New Game+), D-24 Hall of Fame storage added; victory music track and crown tile. |
