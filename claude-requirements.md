@@ -56,6 +56,7 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 | R-26 | Background music in a cheesy, 90s General-MIDI style | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-23. A looping track for the title screen, one per area, and a boss track. Music on/off and volume in Settings; `M` toggles it. See 5.8, D-18. |
 | R-27 | Hidden sanctuaries: 0-3 secret rooms per floor holding treasure and/or healing potions; monsters can't enter them and the hero heals inside | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28. Floors 1-19. See 5.11, D-20. |
 | R-28 | **God mode (temporary testing aid):** typing `1` `2` `3` `4` on the title screen toggles it; the next **new** run starts as a level-99 hero with every stat maxed | Built; awaiting Jim's playtest. **Temporary: remove before release (B-13)** | Asked for by Jim 2026-11-28 "for testing levels". Title-screen only. See D-21. |
+| R-29 | Shops on floors 5, 10, 15 and 19 selling level-appropriate gear for gold | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28. See 5.12, D-22. |
 
 ---
 
@@ -84,6 +85,7 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 | D-19 | Tougher level-1 heroes | +6 max HP at level 1 on top of the SRD formula (house rule, see 5.7). Asked for by Jim 2026-11-23: level-1 heroes died too easily. Existing saved runs keep their old HP | 2026-11-23 |
 | D-20 | How sanctuaries work | Hidden behind a secret door that looks like wall. Found by **bumping** the wall, by **passive Perception** (10 + WIS + proficiency for Rogue/Ranger) ≥ 13 when next to it, or by **searching** (Wait/Space within 2 squares: d20 + WIS (+prof) vs DC 13). A "faint draft" message hints when you pass within 2 squares. Inside (and in the doorway): monsters can't enter or attack you and lose interest; you heal 10% of max HP (min 1) per turn and poison ends. The peace works both ways: no attacks or harmful spells from inside (healing spells allowed). Unlimited healing is deliberate (Jim's request); time doesn't pass elsewhere, so it doesn't make monsters stronger. | 2026-11-28 |
 | D-21 | How god mode works | Shown as **Lv 99**, but rules use level 20 (the SRD tables stop at 20): all ability scores 30, 999 HP, +3 weapon and armor, 9 of each potion, 999,999 gold, every class resource and spell slot full. A red **GOD MODE** label shows on the title screen and in the status panel. Extra for testing floors: **Descend (Enter) works anywhere**, even with the stairs sealed. Only applies to runs started with **New run** while it's on; it is saved with that run. | 2026-11-28 |
+| D-22 | Shop stock and prices | A merchant stands next to the arrival square; walk into him to open the shop (no turn used; nothing moves while it's open). Stock scales with the floor tier; upgrades **set** your bonus to that tier (they don't stack with finds). Prices follow the SRD rarity bands loosely and the gold you can expect by that floor: see 5.12. Monsters can't stand on or pass through the merchant. | 2026-11-28 |
 
 ---
 
@@ -175,7 +177,7 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 
 ### 5.5 Items
 - Potion of Healing (2d4+2) and Greater Healing (4d4+4).
-- Gold.
+- Gold. Spent at shops on floors 5, 10, 15 and 19 (R-29).
 - Treasure chest (sanctuaries only, R-27): 25-50 × floor number gold.
 - Weapon and armor upgrades from +1 to +3.
 
@@ -234,6 +236,21 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 - **Finding:** bump the wall, passive Perception ≥ 13 when adjacent, or Wait to search within 2 squares (d20 + WIS (+prof for Rogue/Ranger) vs 13). First time within 2 squares: "You feel a faint draft..." hint.
 - **Safety:** monsters never step into the room or doorway, never attack or cast at a hero inside it, and wander off. The hero heals 10% of max HP (min 1) per turn there and poison ends. No attacks or harmful spells from inside.
 - **Look:** wooden door in the wall once found; warm golden glow over the room's floor; fountain tile in the centre. ASCII: `+` door, gold floor dots, `{` fountain, `=` chest.
+
+### 5.12 Shops (R-29, D-22)
+- **Where:** floors 5, 10, 15 and 19, a merchant (`&` in ASCII) on a square next to where you arrive.
+- **Use:** walk into the merchant to open the shop; Esc or Leave closes it. Buying takes no turn.
+- **Stock and prices (gold):**
+
+| Item | Floor 5 | Floor 10 | Floor 15 | Floor 19 |
+|---|---|---|---|---|
+| Potion of Healing (2d4+2) | 50 | 50 | 50 | 50 |
+| Potion of Greater Healing (4d4+4) | - | 150 | 150 | 150 |
+| Weapon upgrade | +1: 400 | +2: 1,500 | +3: 3,500 | +3: 3,500 |
+| Armor upgrade | +1: 400 | +2: 1,500 | +3: 3,500 | +3: 3,500 |
+
+- An upgrade is greyed out if your weapon or armor is already that good, and any item you can't afford is greyed out.
+- Expected gold for comparison: roughly 600-800 by floor 5, 2,000-3,000 by 10, 5,000+ by 15 (more with sanctuary chests, R-27).
 
 ---
 
@@ -314,3 +331,4 @@ A roguelike game for **Linux desktop** (D-14; originally planned for Google Play
 | 2026-11-28 | R-27 hidden sanctuaries added (D-20, 5.11); 5.1, 5.5, 5.7 updated; 3 new tiles (door, chest, fountain). |
 | 2026-11-28 | R-28 god mode (D-21) added as a temporary testing aid; B-13 to remove it before release. |
 | 2026-11-28 | D-21: god mode also starts with 999,999 gold. |
+| 2026-11-28 | R-29 shops (D-22, 5.12) added; 5.5 notes gold is spent at shops. Merchant tile added. |

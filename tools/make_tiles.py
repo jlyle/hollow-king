@@ -466,6 +466,22 @@ def fountain():
     return img
 
 
+def merchant():
+    """Friendly travelling merchant (R-29): green hood, big pack, coin purse, smiling."""
+    img = canvas()
+    shape(img, "rrect", [150, 96, 232, 206], C("8a5a2e"), radius=22, w=OW, gloss=0.2)   # backpack
+    d = ImageDraw.Draw(img)
+    d.rectangle([150, 140, 232, 150], fill=C("5a3518"))
+    shape(img, "ellipse", [196, 66, 240, 106], C("c04a3a"), w=7, gloss=0.4)           # bedroll
+    img2 = humanoid("e8b48a", "3f7a4a", eyes_kw={"look": (0, 2), "size": 18}, mouth_kind="smile",
+                    robe=True, hood_col="2f6a3c")
+    img.alpha_composite(img2)
+    shape(img, "ellipse", [62, 170, 104, 214], C("e0b040"), w=7, gloss=0.5)           # coin purse
+    d = ImageDraw.Draw(img)
+    d.line([(70, 176), (96, 176)], fill=C("7a4a26"), width=6)
+    return resized(img, 0.9)
+
+
 # --------------------------------------------------------------------------- characters
 
 def feet(img, col, y=212, spread=26):
@@ -872,6 +888,7 @@ def main():
     add("door", secret_door())      # R-27
     add("chest", chest())
     add("fountain", fountain())
+    add("merchant", merchant())      # R-29
 
     rows = (len(TILES) + COLS - 1) // COLS
     atlas = Image.new("RGBA", (COLS * CELL, rows * CELL), (0, 0, 0, 0))

@@ -16,6 +16,7 @@ const CONTROLS := [
 	["Numpad 1-9", "Move (8 directions)"],
 	["Space  .  Numpad 5", "Wait a turn"],
 	["Enter", "Descend stairs"],
+	["Walk into merchant", "Open the shop (floors 5, 10, 15, 19)"],
 	["Q", "Drink potion (Bonus Action)"],
 	["F", "Class ability (see CLASS BUTTONS)"],
 	["E", "Ranged attack: Fire Bolt / Sacred Flame / Longbow"],
@@ -148,6 +149,7 @@ func _ready() -> void:
 	_load_settings()
 	_build_audio()
 	_build_spells()
+	_build_shop()
 	_build_pause()
 	_build_controls()
 	_build_settings()
@@ -592,6 +594,10 @@ func _refresh() -> void:
 	if game == null:
 		return
 	game.save_run()  # R-09: autosave after every action (deletes the save once the run is over)
+	if game.shop_requested:   # R-29: hero walked into the merchant
+		game.shop_requested = false
+		_stop_travel()
+		_show_shop()
 	_play_events()
 	_update_music()
 	var hd: Dictionary = game.hero
@@ -755,6 +761,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_hide_spells()
 		get_viewport().set_input_as_handled()
 		return
+	if shop_panel.visible:
+		if key.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+			_hide_shop()
+		get_viewport().set_input_as_handled()
+		return
 	if pause_panel.visible:
 		if key.keycode == KEY_ESCAPE:
 			pause_panel.hide()
@@ -864,6 +875,77 @@ func _on_spells() -> void:
 		_refresh()
 	elif game.is_caster():
 		_show_spells()
+
+
+# --- Shop (R-29, D-22) ---------------------------------------------------------------
+
+var shop_panel: ColorRect
+var shop_header: Label
+var shop_list: VBoxContainer
+
+
+func _build_shop() -> void:
+	var panel := ColorRect.new()
+	panel.color = Color(0.03, 0.03, 0.05, 0.97)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+	shop_panel = panel
+	var c := CenterContainer.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(c)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(760, 0)
+	v.add_theme_constant_override("separation", 12)
+	c.add_child(v)
+	var title := _label("MERCHANT", 40, Color("e8c170"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var greet := _label("\"Coin for steel, friend. Nothing's free this far down.\"", 18, Color(0.75, 0.72, 0.65))
+	greet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(greet)
+	shop_header = _label("", 22, Color(0.9, 0.88, 0.8))
+	shop_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(shop_header)
+	shop_list = VBoxContainer.new()
+	shop_list.add_theme_constant_override("separation", 10)
+	v.add_child(shop_list)
+	var close := Button.new()
+	close.text = "Leave  (Esc)"
+	close.custom_minimum_size = Vector2(0, 70)
+	close.pressed.connect(_hide_shop)
+	v.add_child(close)
+	panel.hide()
+
+
+func _show_shop() -> void:
+	for child in shop_list.get_children():
+		child.queue_free()
+	var hd: Dictionary = game.hero
+	shop_header.text = "Your gold: %d     Potions %d + %d     Weapon +%d     Armor +%d" % [
+		hd["gold"], hd["potions"], hd["greater"], hd["weapon_bonus"], hd["armor_bonus"]]
+	for it in game.shop_stock():
+		var b := Button.new()
+		var why: String = it["why"]
+		b.text = "%s   -   %d gold%s" % [it["name"], it["price"], ("\n" + why) if why != "" else ""]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 76)
+		b.add_theme_font_size_override("font_size", 21)
+		b.disabled = why != ""
+		b.pressed.connect(_buy.bind(String(it["key"])))
+		shop_list.add_child(b)
+	shop_panel.show()
+
+
+func _hide_shop() -> void:
+	shop_panel.hide()
+	_refresh()
+
+
+func _buy(key: String) -> void:
+	game.buy(key)
+	_refresh()
+	_show_shop()   # rebuild so prices and greyed-out items reflect the new gold
 
 
 # --- Spell menu (R-11) -------------------------------------------------------------

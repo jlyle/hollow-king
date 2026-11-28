@@ -175,6 +175,9 @@ func _draw_ascii_cell(p: Vector2i, cell_pos: Vector2, terrain: int, mon: Diction
 		elif p == sanct["fountain"]:
 			ch = "{"
 			col = Color("7fd8ff")
+	if p == game.shop_pos:
+		ch = "&"
+		col = Color("7fe08a")   # R-29 merchant
 	if p == game.stairs:
 		ch = ">"
 		col = Color("ff5a5a") if sealed else Color("ffffff")  # R-13: red = sealed
@@ -265,6 +268,9 @@ func _draw_tiles(rows: int) -> void:
 				mod = Color(0.6, 0.6, 0.7, 0.8)
 			_tile("m_" + String(mon["key"]), pos + Vector2(0, bob - cell * 0.05), mod)
 			_draw_target_and_health(mon, pos)
+		if p == game.shop_pos:   # R-29 merchant
+			_shadow(pos, 0.34)
+			_tile("merchant", pos + Vector2(0, bob - cell * 0.05))
 		if p == hp:
 			_shadow(pos, 0.32)
 			var alpha := 0.45 if game.hero["hidden"] else 1.0

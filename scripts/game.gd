@@ -27,6 +27,13 @@ const CHA := 5
 
 ## Spells that need a visible enemy target.
 ## R-27: the only spells allowed inside a sanctuary.
+## R-29, D-22: shop floors and stock. Upgrades set the bonus to `tier`.
+const SHOP_FLOORS := [5, 10, 15, 19]
+const SHOP_TIER := {5: 1, 10: 2, 15: 3, 19: 3}
+const UPGRADE_PRICE := {1: 400, 2: 1500, 3: 3500}
+const POTION_PRICE := 50
+const GREATER_PRICE := 150
+
 const PEACEFUL_SPELLS := ["healing_word", "cure_wounds"]
 const SANCTUM_DC := 13   ## D-20: Perception DC to find a secret door
 
@@ -45,6 +52,8 @@ var vis := PackedByteArray()
 var stairs := Vector2i(-1, -1)
 var monsters: Array = []
 var items: Dictionary = {}       ## Vector2i -> "potion" | "greater" | "gold" | "weapon" | "armor" | "chest"
+var shop_pos := Vector2i(-1, -1)  ## R-29: merchant square on shop floors
+var shop_requested := false      ## set when the hero walks into the merchant; the UI opens the shop
 var sanctums: Array = []         ## R-27: hidden sanctuaries [{rect, door, fountain, kind, found, hinted, entered}]
 var hero: Dictionary = {}
 var astar := AStarGrid2D.new()
@@ -153,12 +162,16 @@ func start_floor(n: int) -> void:
 	monsters.clear()
 	items.clear()
 	travel.clear()
+	shop_pos = Vector2i(-1, -1)
+	shop_requested = false
 	target = null
 	hero["pos"] = d["start"]
 	hero["hidden"] = false
 	hero["rage"] = 0
 	hero["conc"] = ""
 	hero["ensnare_ready"] = false
+	if n in SHOP_FLOORS:
+		_place_shop(d["start"])
 	_setup_astar()
 	_spawn(d)
 	_compute_fov()
@@ -288,7 +301,7 @@ func _place_item(spots: Array, kind: String) -> void:
 	while _spot_i < spots.size():
 		var p: Vector2i = spots[_spot_i]
 		_spot_i += 1
-		if p == hero["pos"] or p == stairs or items.has(p):
+		if p == hero["pos"] or p == stairs or p == shop_pos or items.has(p):
 			continue
 		if tiles[p.y * w + p.x] != DungeonGen.FLOOR:
 			continue
@@ -308,7 +321,7 @@ func save_run() -> void:
 		"seed_value": seed_value, "rng_seed": rng.seed, "rng_state": rng.state,
 		"floor_num": floor_num, "floor_theme": floor_theme, "w": w, "h": h,
 		"tiles": tiles, "explored": explored, "stairs": stairs,
-		"monsters": monsters, "items": items, "hero": hero, "sanctums": sanctums,
+		"monsters": monsters, "items": items, "hero": hero, "sanctums": sanctums, "shop_pos": shop_pos,
 		"turn": turn, "log_lines": log_lines, "bonus_used": bonus_used,
 	}
 	# Write to a temp file, then swap it in, so a kill mid-write never corrupts the save.
@@ -341,6 +354,8 @@ func load_run() -> bool:
 	monsters = data["monsters"]
 	items = data["items"]
 	sanctums = data.get("sanctums", [])
+	shop_pos = data.get("shop_pos", Vector2i(-1, -1))
+	shop_requested = false
 	hero = data["hero"]
 	turn = data["turn"]
 	log_lines = data["log_lines"]
@@ -517,6 +532,9 @@ func inspect(p: Vector2i) -> void:
 	if p == stairs:
 		say("Stairs down%s." % (" - sealed by a guardian" if stairs_sealed() else ""))
 		return
+	if p == shop_pos:
+		say("A travelling merchant. Walk into him to trade.")
+		return
 	var sanct = sanctum_at(p)
 	if sanct != null:
 		if p == sanct["fountain"]:
@@ -664,6 +682,10 @@ func player_step(d: Vector2i) -> bool:
 		return false
 	var from: Vector2i = hero["pos"]
 	var t: Vector2i = from + d
+	if t == shop_pos:
+		shop_requested = true   # R-29: no turn passes while shopping
+		say("The merchant grins. \"Looking to buy?\"")
+		return true
 	if not _can_step(from, d):
 		var secret = _secret_door_at(t)
 		if secret != null and (d.x == 0 or d.y == 0):
@@ -1790,7 +1812,7 @@ func _in_bounds(p: Vector2i) -> bool:
 
 
 func _walkable(p: Vector2i) -> bool:
-	if not _in_bounds(p):
+	if not _in_bounds(p) or p == shop_pos:
 		return false
 	var t := tiles[p.y * w + p.x]
 	return t == DungeonGen.FLOOR or t == DungeonGen.WATER
@@ -1864,6 +1886,93 @@ func _pick_target(pref, remember := true) -> Variant:
 	if remember and chosen != null:
 		target = chosen
 	return chosen
+
+
+# --- Shops (R-29, D-22) -------------------------------------------------------------
+
+## Put the merchant on a floor square next to the arrival square.
+func _place_shop(start: Vector2i) -> void:
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+	for d in dirs:
+		var q: Vector2i = start + d
+		if _in_bounds(q) and tiles[q.y * w + q.x] == DungeonGen.FLOOR and q != stairs:
+			# The merchant must never cut the floor in two.
+			if _reach_count(start, q) == _reach_count(start, Vector2i(-1, -1)) - 1:
+				shop_pos = q
+				return
+
+
+func _open_sq(p: Vector2i, blocked: Vector2i) -> bool:
+	if p == blocked or not _in_bounds(p):
+		return false
+	var t := tiles[p.y * w + p.x]
+	return t == DungeonGen.FLOOR or t == DungeonGen.WATER
+
+
+## Squares reachable from `from` without passing `blocked`.
+func _reach_count(from: Vector2i, blocked: Vector2i) -> int:
+	var seen := {from: true}
+	var queue: Array = [from]
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		for d in DungeonGen.DIRS:
+			var n: Vector2i = c + d
+			if n == blocked or seen.has(n) or not _in_bounds(n):
+				continue
+			if not _open_sq(n, blocked):
+				continue
+			if d.x != 0 and d.y != 0 and (not _open_sq(Vector2i(c.x + d.x, c.y), blocked) or not _open_sq(Vector2i(c.x, c.y + d.y), blocked)):
+				continue   # no squeezing diagonally, same as movement
+			seen[n] = true
+			queue.append(n)
+	return seen.size()
+
+
+## Stock for this floor: [{key, name, price, why}] where why = "" if it can be bought.
+func shop_stock() -> Array:
+	var tier: int = SHOP_TIER.get(floor_num, 1)
+	var gold: int = hero["gold"]
+	var out: Array = []
+	out.append({"key": "potion", "name": "Potion of Healing (2d4+2)", "price": POTION_PRICE})
+	if floor_num >= 10:
+		out.append({"key": "greater", "name": "Potion of Greater Healing (4d4+4)", "price": GREATER_PRICE})
+	out.append({"key": "weapon", "name": "+%d weapon (attack and damage)" % tier, "price": UPGRADE_PRICE[tier], "tier": tier})
+	out.append({"key": "armor", "name": "+%d armor (AC)" % tier, "price": UPGRADE_PRICE[tier], "tier": tier})
+	for it in out:
+		var why := ""
+		if it["key"] == "weapon" and int(hero["weapon_bonus"]) >= tier:
+			why = "Your weapon is already +%d." % hero["weapon_bonus"]
+		elif it["key"] == "armor" and int(hero["armor_bonus"]) >= tier:
+			why = "Your armor is already +%d." % hero["armor_bonus"]
+		elif gold < int(it["price"]):
+			why = "Not enough gold."
+		it["why"] = why
+	return out
+
+
+func buy(key: String) -> void:
+	for it in shop_stock():
+		if it["key"] != key:
+			continue
+		if it["why"] != "":
+			say(it["why"])
+			return
+		hero["gold"] -= int(it["price"])
+		match key:
+			"potion":
+				hero["potions"] += 1
+			"greater":
+				hero["greater"] += 1
+			"weapon":
+				hero["weapon_bonus"] = int(it["tier"])
+			"armor":
+				hero["armor_bonus"] = int(it["tier"])
+		fx("pickup")
+		say("[color=#ffd447]You buy %s for %d gold.[/color]" % [it["name"], it["price"]])
+		return
 
 
 # --- Hidden sanctuaries (R-27, D-20) -----------------------------------------------
