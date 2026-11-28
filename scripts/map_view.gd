@@ -100,10 +100,11 @@ func _draw_celebration() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.86, 0.5, clampf(e * 0.06, 0.0, 0.22)))
 	if e < 2.5:
 		var k := e / 2.5
-		for p in _celebrate_dust:
-			var c := offset + (Vector2(p - origin) + Vector2(0.5, 0.6)) * cell
+		for item in _celebrate_dust:
+			var p: Vector2i = item
+			var c: Vector2 = offset + (Vector2(p - origin) + Vector2(0.5, 0.6)) * cell
 			for i in 6:
-				var ang := i * TAU / 6.0 + p.x
+				var ang: float = i * TAU / 6.0 + p.x
 				var d := cell * (0.15 + 0.6 * k)
 				draw_circle(c + Vector2(cos(ang), sin(ang) * 0.6) * d - Vector2(0, cell * 0.4 * k),
 					cell * (0.14 + 0.1 * k), Color(0.75, 0.7, 0.62, 0.75 * (1.0 - k)))
