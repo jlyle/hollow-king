@@ -43,7 +43,7 @@ jobs:
 
       - name: Stamp the build (R-33)
         run: |
-          STAMP="$(git rev-parse --short HEAD) ($(date -u '+%b %d %H:%M') UTC)"
+          STAMP="$(git rev-parse --short HEAD) ($(date -u '+%b %d %H:%M') UTC)"   # same commit as version.txt
           printf '## R-33: written by the Web workflow.\nconst BUILD := "%s"\n' "$STAMP" > scripts/build_info.gd
           cat scripts/build_info.gd
 
@@ -52,8 +52,14 @@ jobs:
           mkdir -p builds/web
           godot --headless --import || true
           godot --headless --export-release "Web" builds/web/index.html
-          ls -la builds/web
           test -f builds/web/index.wasm && test -f builds/web/index.pck
+          # D-26 auto-update: the page compares its build with version.txt on each start and,
+          # if a newer build is live, clears the offline copy and reloads once.
+          SHA="$(git rev-parse --short HEAD)"
+          sed -i "s/__HK_BUILD__/$SHA/" builds/web/index.html
+          grep -q "HK_BUILD='$SHA'" builds/web/index.html
+          echo "$SHA" > builds/web/version.txt
+          ls -la builds/web
 
       - name: Upload for GitHub Pages
         if: github.ref == 'refs/heads/main'
