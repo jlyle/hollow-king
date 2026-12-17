@@ -2,6 +2,7 @@ extends Control
 ## Builds all UI in code: title / character creation, game screen, and end-of-run overlay.
 
 const MapView := preload("res://scripts/map_view.gd")
+const BuildInfo := preload("res://scripts/build_info.gd")   ## R-33
 
 ## Required CC-BY-4.0 attribution for SRD 5.2.1 content. Keep it in-game on the Credits screen (C-04).
 ## Godot Engine's MIT notice must ship with every build (C-14).
@@ -368,6 +369,11 @@ func _build_title() -> void:
 	var foot := _label("5E compatible  ·  Rules from SRD 5.2.1 (CC-BY-4.0), see Credits", 12, c_muted.darkened(0.25))
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(foot)
+	# R-33: which version is running (the Web build also shows its commit).
+	var ver := "v%s  ·  build %s" % [ProjectSettings.get_setting("application/config/version", "?"), BuildInfo.BUILD]
+	var ver_label := _label(ver, 12, c_muted.darkened(0.25))
+	ver_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(ver_label)
 
 
 func _build_game() -> void:

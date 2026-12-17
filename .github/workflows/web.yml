@@ -41,6 +41,12 @@ jobs:
           mv templates/* "$HOME/.local/share/godot/export_templates/${V}.stable/"
           godot --version
 
+      - name: Stamp the build (R-33)
+        run: |
+          STAMP="$(git rev-parse --short HEAD) ($(date -u '+%b %d %H:%M') UTC)"
+          printf '## R-33: written by the Web workflow.\nconst BUILD := "%s"\n' "$STAMP" > scripts/build_info.gd
+          cat scripts/build_info.gd
+
       - name: Export the Web build
         run: |
           mkdir -p builds/web
