@@ -7,6 +7,7 @@ signal inspect_requested(cell: Vector2i) ## right-click (R-22)
 signal zoom_step(delta: int)             ## mouse wheel: +1 = zoom in, -1 = zoom out (R-22)
 
 const ZOOM_COLS := [41, 31, 23]          ## Settings map zoom: Small / Medium / Large (squares across)
+const PHONE_ZOOM_COLS := [15, 11, 9]     ## Same on phones (5.14): bigger squares on a small screen
 
 var cols := 31                           ## Squares shown across the map. Lower = bigger squares.
 

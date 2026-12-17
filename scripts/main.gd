@@ -551,7 +551,8 @@ func _vrule() -> ColorRect:
 
 ## Applies zoom and fullscreen settings (R-17, R-22).
 func _apply_layout() -> void:
-	map_view.cols = MapView.ZOOM_COLS[clampi(int(settings["zoom"]), 0, 2)]
+	var zoom_cols: Array = MapView.PHONE_ZOOM_COLS if phone else MapView.ZOOM_COLS   # 5.14
+	map_view.cols = zoom_cols[clampi(int(settings["zoom"]), 0, 2)]
 	map_view.queue_redraw()
 	if phone:
 		return   # phones are always full screen (5.14)
