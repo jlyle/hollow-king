@@ -1,0 +1,67 @@
+# R-32 / D-26: build the Web version and publish it to GitHub Pages for testing on a phone.
+# Pull requests: build only (checks the export works). Pushes to main: build and publish to
+# https://jlyle.github.io/hollow-king/
+name: Web build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Must match the Godot version the project is made with (D-01).
+  GODOT_VERSION: "4.7.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} and its export templates
+        run: |
+          V="$GODOT_VERSION"
+          BASE="https://github.com/godotengine/godot/releases/download/${V}-stable"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${V}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${V}-stable_linux.x86_64" /usr/local/bin/godot
+          curl -fsSL -o templates.tpz "$BASE/Godot_v${V}-stable_export_templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${V}.stable"
+          unzip -q templates.tpz
+          mv templates/* "$HOME/.local/share/godot/export_templates/${V}.stable/"
+          godot --version
+
+      - name: Export the Web build
+        run: |
+          mkdir -p builds/web
+          godot --headless --import || true
+          godot --headless --export-release "Web" builds/web/index.html
+          ls -la builds/web
+          test -f builds/web/index.wasm && test -f builds/web/index.pck
+
+      - name: Upload for GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: builds/web
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

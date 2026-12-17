@@ -126,7 +126,7 @@ var card_desc: Label
 var card_species: RichTextLabel
 var settings_panel: Control
 # R-31 phone layout (D-25)
-var phone := false             ## true when running on a phone (OS.has_feature("mobile"))
+var phone := false             ## true on a phone: the Android app, or the Web build in a phone browser (R-32)
 var arrow_timer: Timer
 var arrow_dir := Vector2i.ZERO
 
@@ -159,7 +159,7 @@ var btn_continue: Button
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)   # close via _quit_game so audio is released first
-	phone = OS.has_feature("mobile")
+	phone = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	if phone:
 		# D-25: lay the UI out for a 720 px wide portrait screen; taller phones get more map.
 		get_window().content_scale_size = Vector2i(PHONE_WIDTH, 1280)
@@ -361,6 +361,8 @@ func _build_title() -> void:
 	row.add_theme_constant_override("separation", 10)
 	col.add_child(row)
 	for pair in [["Controls", _show_controls], ["Settings", _show_settings], ["Hall of Fame", _show_hof], ["Credits", _show_credits], ["Quit", _quit_game]]:
+		if pair[0] == "Quit" and OS.has_feature("web"):
+			continue   # R-32: a browser tab can't quit itself
 		row.add_child(_secondary_button(pair[0], pair[1]))
 	col.add_child(_spacer(14))
 	var foot := _label("5E compatible  ·  Rules from SRD 5.2.1 (CC-BY-4.0), see Credits", 12, c_muted.darkened(0.25))

@@ -59,6 +59,7 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 | R-29 | Shops on floors 5, 10, 15 and 19 selling level-appropriate gear for gold | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28. See 5.12, D-22. |
 | R-30 | Killing the Hollow King is a special moment: death cinematic, victory screen with fanfare, Hall of Fame, and unlocks for future runs | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28 (all four options chosen). See 5.13, D-23, D-24. |
 | R-31 | Phone app again (Android, alongside Linux): portrait phone layout with **four large arrow buttons at the bottom of the screen** (up, down, left, right; hold to keep walking) | Built; awaiting Jim's playtest | Asked for by Jim 2026-12-16 (chose "bring back the phone app" and "4 arrows only"). Installed as a debug APK; Google Play stays dropped (R-01). See 5.14, D-25. |
+| R-32 | Web build for testing on a phone: open a link (or a Home Screen icon) and play, no install | Built; awaiting Jim's playtest | Asked for by Jim 2026-12-16 ("an artifact I can launch on phone to test"). Built and published by GitHub Actions on every push to `main`; Jim chose to make the repo public for this (C-15). Uses the phone layout (5.14) in a phone browser. See D-26. |
 
 ---
 
@@ -91,6 +92,7 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 | D-23 | Rewards for winning | First win unlocks two things, kept on this PC: (1) a **golden crown** drawn on your hero in every later run; (2) **New Game+**, an opt-in switch on the title screen: monsters have +50% HP, +2 to hit and +1 AC; you get +50% XP and gold. NG+ wins are marked in the Hall of Fame. | 2026-11-28 |
 | D-24 | Hall of Fame storage | Wins saved to `user://hall_of_fame.save` (Flatpak: under `~/.var/app/...`), newest first, last 20 kept; separate from the run save so permadeath never deletes it. Each entry: date, class, species, level, turns, kills, gold, seed, NG+, god mode. God-mode wins are listed (tagged GOD) and count toward unlocks while god mode exists (R-28). | 2026-11-28 |
 | D-25 | Phone layout | The same game and screens as desktop, chosen at run time when the game runs on a phone (`OS.has_feature("mobile")`). The UI is laid out for a **720 px wide** portrait screen (taller phones get more map). Wide panels shrink to fit. No separate phone branch | 2026-12-16 |
+| D-26 | Web build hosting | Export preset **Web** (no threads, so it runs on plain GitHub Pages; installable as a full-screen portrait web app). `.github/workflows/web.yml` downloads Godot `GODOT_VERSION` (keep in step with D-01) and its templates, exports, and publishes to **https://jlyle.github.io/hollow-king/** on pushes to `main`; pull requests only build. Saves live in the browser's storage. In a phone browser `phone` is true (`web_android` / `web_ios` features). No Quit button on the Web build | 2026-12-16 |
 
 ---
 
@@ -273,6 +275,7 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 - **Settings:** no Fullscreen switch on phones (the game is always full screen). Map zoom works as on desktop.
 - **Controls screen on phones** lists the touch controls and the map symbols, not the keyboard and mouse.
 - Saving: the run is saved whenever the app goes to the background (R-09).
+- **Web build in a phone browser (R-32):** same layout. There's no Back-button handling and no Quit button; add the page to the Home Screen to play full screen.
 
 ## 6. Constraints (platform and legal)
 
@@ -355,3 +358,4 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 | 2026-11-28 | R-29 shops (D-22, 5.12) added; 5.5 notes gold is spent at shops. Merchant tile added. |
 | 2026-11-28 | R-30 boss victory (5.13), D-23 rewards (crown, New Game+), D-24 Hall of Fame storage added; victory music track and crown tile. |
 | 2026-12-16 | **Phone app back (R-31).** Jim chose "bring back the phone app" with "4 arrows only". D-14 now Linux + Android; D-05, D-12, D-13 updated; D-25, 5.14, B-14 added. Four arrow buttons along the bottom of the phone screen (hold to walk); Android Debug preset, `tools/android.sh`, `ANDROID.md` and launcher icons restored. |
+| 2026-12-16 | **R-32 Web build** (D-26) for testing on a phone: Web export preset, GitHub Actions build + GitHub Pages at jlyle.github.io/hollow-king; phone layout also in phone browsers; no Quit button on the Web build. Repo going public (Jim's choice, C-15). |

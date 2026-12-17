@@ -294,6 +294,13 @@ const SECTIONS = [
     ["U-09", "R-09", "Mid-run, switch to another app, then swipe the game away; start it again.", "Continue restores the run where you left it."],
     ["U-10", "R-31", "On the Linux desktop build, start a run.", "Unchanged: control strip under the map with key hints, no arrow buttons; F11 and Fullscreen work."],
   ]},
+  { key: "V", title: "V. Web build on a phone (R-32)", intro: "Needs the repo public and Pages set to GitHub Actions (one time). Every push to main rebuilds it.", items: [
+    ["V-01", "D-26", "On GitHub, open the Actions tab after a push to main.", "\"Web build\" runs build then deploy, both green."],
+    ["V-02", "R-32", "On the phone, open https://jlyle.github.io/hollow-king/ in Chrome.", "The game loads (a progress bar first) and shows the title screen in the phone layout, without a Quit button."],
+    ["V-03", "R-32", "Chrome menu: Add to Home screen (Install app); open it from the new icon.", "Opens full screen, upright, with no browser bar."],
+    ["V-04", "R-31", "Start a run and repeat U-04 to U-07.", "Same as the Android app: map, status and log, action buttons, four arrows along the bottom; tap and hold work."],
+    ["V-05", "R-09", "Play a little, close the tab or app, open it again.", "Continue restores the run (saved in the browser)."],
+  ]},
 ];
 
 const KEY = "hollowking-smoketest-v3";
