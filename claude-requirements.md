@@ -60,6 +60,7 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 | R-30 | Killing the Hollow King is a special moment: death cinematic, victory screen with fanfare, Hall of Fame, and unlocks for future runs | Built; awaiting Jim's playtest | Asked for by Jim 2026-11-28 (all four options chosen). See 5.13, D-23, D-24. |
 | R-31 | Phone app again (Android, alongside Linux): portrait phone layout with **four large arrow buttons at the bottom of the screen** (up, down, left, right; hold to keep walking) | Built; awaiting Jim's playtest | Asked for by Jim 2026-12-16 (chose "bring back the phone app" and "4 arrows only"). Installed as a debug APK; Google Play stays dropped (R-01). See 5.14, D-25. |
 | R-32 | Web build for testing on a phone: open a link (or a Home Screen icon) and play, no install | Built; awaiting Jim's playtest | Asked for by Jim 2026-12-16 ("an artifact I can launch on phone to test"). Built and published by GitHub Actions on every push to `main`; Jim chose to make the repo public for this (C-15). Uses the phone layout (5.14) in a phone browser. See D-26. |
+| R-33 | The title screen shows the version and build, so you can tell which build is running | Built; awaiting Jim's playtest | Asked for by Jim 2026-12-16 after the phone showed an old, cached Web build. Small grey line under the SRD note: `v<version>  ·  build <commit> (<date> UTC)`; local builds say `build dev`. The stamp lives in `scripts/build_info.gd`, written by the Web workflow (D-26). |
 
 ---
 
@@ -361,3 +362,4 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 | 2026-12-16 | **Phone app back (R-31).** Jim chose "bring back the phone app" with "4 arrows only". D-14 now Linux + Android; D-05, D-12, D-13 updated; D-25, 5.14, B-14 added. Four arrow buttons along the bottom of the phone screen (hold to walk); Android Debug preset, `tools/android.sh`, `ANDROID.md` and launcher icons restored. |
 | 2026-12-16 | **R-32 Web build** (D-26) for testing on a phone: Web export preset, GitHub Actions build + GitHub Pages at jlyle.github.io/hollow-king; phone layout also in phone browsers; no Quit button on the Web build. Repo going public (Jim's choice, C-15). |
 | 2026-12-16 | 5.14: phones use their own map zoom (15 / 11 / 9 squares across instead of 41 / 31 / 23); Jim found the map too small on a Pixel 10. |
+| 2026-12-16 | R-33 version/build line on the title screen; the Web workflow stamps the commit and time. |
