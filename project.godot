@@ -14,6 +14,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
+config/quit_on_go_back=false
+
 config/name="Depths of the Hollow King"
 config/version="0.2.0"
 config/description="A turn-based roguelike for Linux: 20 procedurally generated floors, one hero, 5E-compatible rules."
@@ -29,8 +31,11 @@ window/size/window_width_override=1280
 window/size/window_height_override=800
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=1
 
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
 
 renderer/rendering_method="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.03, 0.03, 0.05, 1)

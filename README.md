@@ -1,8 +1,8 @@
 # Depths of the Hollow King
 
-A turn-based roguelike for **Linux**, built in **Godot 4.7+**. You control one hero through 20 procedurally generated floors, fighting your way down to the Hollow King. Rules are 5E compatible (2024 rules, SRD 5.2.1).
+A turn-based roguelike for **Linux** and **Android phones**, built in **Godot 4.7+**. You control one hero through 20 procedurally generated floors, fighting your way down to the Hollow King. Rules are 5E compatible (2024 rules, SRD 5.2.1).
 
-The earlier Android/Google Play version is kept on the `android-final` branch.
+**Phone version:** portrait layout with four arrow buttons along the bottom. Build it with `tools/android.sh debug` and see [ANDROID.md](ANDROID.md). The older phone build from before the Linux rebuild is kept on the `android-final` branch.
 
 ## Build & install (Linux)
 
