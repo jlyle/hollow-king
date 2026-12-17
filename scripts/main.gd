@@ -63,6 +63,20 @@ const CONTROLS := [
 	["Stairs", "Short Rest. Floors 5, 9, 13, 17, 20 give a Long Rest"],
 ]
 
+## Controls screen rows on phones (R-31, 5.14). The MAP SYMBOLS / CLASS BUTTONS / RULES rows of CONTROLS follow.
+const TOUCH_CONTROLS := [
+	["TOUCH", ""],
+	["Arrow buttons (bottom)", "Step or attack that way; hold to keep walking (stops when hurt or a new enemy appears)"],
+	["Tap a square next to you", "Move / attack (diagonals too)"],
+	["Tap a far square", "Auto-walk there (stops when enemies appear)"],
+	["Tap yourself", "Wait, or descend when on >"],
+	["Tap an enemy", "Select it. Wizard/Cleric/Ranger also attack at range; others step toward it"],
+	["Buttons above the arrows", "Potion, Ability, Ranged, Spells, Explore, Descend, Wait, Controls, Menu"],
+	["Phone Back button", "Close a screen. During a run: pause menu. On the title: quit"],
+	["Settings", "Sound, music, ASCII or Tiles, map zoom (title screen or pause menu)"],
+]
+const PHONE_WIDTH := 720   ## D-25: phone UI is laid out for this width (portrait)
+
 # --- Visual style (D-11) ---
 var c_bg := Color("0b0b12")
 var c_panel := Color("13131c")
@@ -111,6 +125,10 @@ var card_tag: Label
 var card_desc: Label
 var card_species: RichTextLabel
 var settings_panel: Control
+# R-31 phone layout (D-25)
+var phone := false             ## true when running on a phone (OS.has_feature("mobile"))
+var arrow_timer: Timer
+var arrow_dir := Vector2i.ZERO
 
 # --- Settings and sound (R-14, R-16, R-17) ---
 const SETTINGS_PATH := "user://settings.cfg"
@@ -141,6 +159,10 @@ var btn_continue: Button
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)   # close via _quit_game so audio is released first
+	phone = OS.has_feature("mobile")
+	if phone:
+		# D-25: lay the UI out for a 720 px wide portrait screen; taller phones get more map.
+		get_window().content_scale_size = Vector2i(PHONE_WIDTH, 1280)
 	theme = _make_theme()
 	add_child(_make_background())
 	_build_title()
@@ -159,7 +181,12 @@ func _ready() -> void:
 	_build_credits()
 	map_view.use_tiles = settings["tiles"]
 	_apply_layout()
-	get_window().min_size = Vector2i(1024, 640)
+	if not phone:
+		get_window().min_size = Vector2i(1024, 640)
+	arrow_timer = Timer.new()
+	arrow_timer.one_shot = true
+	arrow_timer.timeout.connect(_on_arrow_repeat)
+	add_child(arrow_timer)
 	travel_timer = Timer.new()
 	travel_timer.wait_time = 0.07
 	travel_timer.timeout.connect(_on_travel_tick)
@@ -355,15 +382,6 @@ func _build_game() -> void:
 	map_view.zoom_step.connect(_on_zoom_step)
 	col.add_child(map_view)
 
-	# Control strip under the map (R-22): status | message log | action buttons.
-	var strip := PanelContainer.new()
-	strip.custom_minimum_size = Vector2(0, 210)
-	strip.add_theme_stylebox_override("panel", _box(c_panel, c_line, 1, 14, 18, 14))
-	col.add_child(strip)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 18)
-	strip.add_child(h)
-
 	status_label = RichTextLabel.new()   ## 5.10: values in bright red (STATUS_VALUE), labels in normal text
 	status_label.bbcode_enabled = true
 	status_label.fit_content = true
@@ -371,26 +389,49 @@ func _build_game() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.add_theme_font_size_override("normal_font_size", 19)
 	status_label.add_theme_color_override("default_color", Color(0.93, 0.9, 0.82))
-	status_label.custom_minimum_size = Vector2(330, 0)
-	status_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(status_label)
-	h.add_child(_vrule())
 
 	log_label = RichTextLabel.new()
 	log_label.bbcode_enabled = true
 	log_label.scroll_following = true
 	log_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	log_label.add_theme_font_size_override("normal_font_size", 18)
-	h.add_child(log_label)
-	h.add_child(_vrule())
 
 	actions_grid = GridContainer.new()
 	actions_grid.columns = 3
-	actions_grid.custom_minimum_size = Vector2(600, 0)
-	actions_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(actions_grid)
 	actions_grid.add_theme_constant_override("h_separation", 8)
 	actions_grid.add_theme_constant_override("v_separation", 8)
+
+	if phone:
+		# 5.14: map, then status + log, then the action grid, then four arrows along the bottom.
+		var info := PanelContainer.new()
+		info.add_theme_stylebox_override("panel", _box(c_panel, c_line, 1, 14, 16, 10))
+		col.add_child(info)
+		var iv := VBoxContainer.new()
+		iv.add_theme_constant_override("separation", 6)
+		info.add_child(iv)
+		iv.add_child(status_label)
+		log_label.custom_minimum_size = Vector2(0, 130)
+		iv.add_child(log_label)
+		col.add_child(actions_grid)
+		col.add_child(_build_arrows())
+	else:
+		# Control strip under the map (R-22): status | message log | action buttons.
+		var strip := PanelContainer.new()
+		strip.custom_minimum_size = Vector2(0, 210)
+		strip.add_theme_stylebox_override("panel", _box(c_panel, c_line, 1, 14, 18, 14))
+		col.add_child(strip)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 18)
+		strip.add_child(h)
+		status_label.custom_minimum_size = Vector2(330, 0)
+		status_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(status_label)
+		h.add_child(_vrule())
+		h.add_child(log_label)
+		h.add_child(_vrule())
+		actions_grid.custom_minimum_size = Vector2(600, 0)
+		actions_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(actions_grid)
 	btn_potion = _action_button(actions_grid, "Potion  (Q)", _on_potion)
 	btn_ability = _action_button(actions_grid, "Ability  (F)", _on_ability)
 	btn_ranged = _action_button(actions_grid, "Ranged  (E)", _on_ranged)
@@ -400,6 +441,102 @@ func _build_game() -> void:
 	btn_wait = _action_button(actions_grid, "Wait  (Space)", _on_wait)
 	btn_help = _action_button(actions_grid, "Controls  (?)", _show_controls)
 	btn_menu = _action_button(actions_grid, "Menu  (Esc)", _show_pause)
+	if phone:
+		# No keyboard on a phone: drop the key hints, e.g. "Explore  (X)" -> "Explore".
+		for child in actions_grid.get_children():
+			var ab := child as Button
+			ab.text = _keyhint(ab.text)
+
+
+## R-31: four big arrow buttons along the bottom of the phone screen (5.14).
+func _build_arrows() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	for d in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0)]:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 116)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.icon = _arrow_icon(d)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.expand_icon = false
+		b.add_theme_color_override("icon_normal_color", c_text)
+		b.add_theme_color_override("icon_hover_color", Color.WHITE)
+		b.add_theme_color_override("icon_pressed_color", c_gold)
+		b.button_down.connect(_on_arrow_down.bind(d))
+		b.button_up.connect(_on_arrow_up)
+		row.add_child(b)
+	return row
+
+
+## Draws a white arrowhead pointing in direction d (no font glyphs needed).
+func _arrow_icon(d: Vector2i) -> ImageTexture:
+	var n := 56
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var ang := Vector2(d).angle()
+	var tip := Vector2(20, 0).rotated(ang)
+	var left := Vector2(-13, -18).rotated(ang)
+	var right := Vector2(-13, 18).rotated(ang)
+	var c := Vector2(n / 2.0, n / 2.0)
+	for y in n:
+		for x in n:
+			var p := Vector2(x + 0.5, y + 0.5) - c
+			if _in_triangle(p, tip, left, right):
+				img.set_pixel(x, y, Color.WHITE)
+	return ImageTexture.create_from_image(img)
+
+
+func _in_triangle(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
+	var d1 := (p - b).cross(a - b)
+	var d2 := (p - c).cross(b - c)
+	var d3 := (p - a).cross(c - a)
+	var has_neg := d1 < 0 or d2 < 0 or d3 < 0
+	var has_pos := d1 > 0 or d2 > 0 or d3 > 0
+	return not (has_neg and has_pos)
+
+
+func _on_arrow_down(d: Vector2i) -> void:
+	arrow_dir = d
+	if _arrow_step():
+		arrow_timer.start(0.3)   # first repeat after a short pause
+	else:
+		arrow_timer.stop()
+
+
+func _on_arrow_up() -> void:
+	arrow_timer.stop()
+	arrow_dir = Vector2i.ZERO
+
+
+func _on_arrow_repeat() -> void:
+	if arrow_dir == Vector2i.ZERO or not _arrow_step():
+		arrow_timer.stop()
+		return
+	arrow_timer.start(0.14)
+
+
+## One arrow step. Returns false when holding should stop (blocked, hurt, or a new enemy in view).
+func _arrow_step() -> bool:
+	if game == null or game.over or arrow_dir == Vector2i.ZERO or not game_screen.visible:
+		return false
+	_stop_travel()
+	var here: Vector2i = game.hero["pos"]
+	var hp_before: int = game.hero["hp"]
+	var seen_before := game.visible_count()
+	var acted := game.player_step_toward(here + arrow_dir)
+	_refresh()
+	return acted and not game.over and int(game.hero["hp"]) >= hp_before and game.visible_count() <= seen_before
+
+
+## On phones there is no keyboard, so "Close  (Esc)" becomes "Close" (5.14).
+func _keyhint(text: String) -> String:
+	return text.get_slice("  (", 0) if phone else text
+
+
+## D-25: on phones, panel widths never exceed the screen (720 px minus margins).
+func _fit(w: float) -> float:
+	return minf(w, PHONE_WIDTH - 40.0) if phone else w
 
 
 ## Thin vertical divider for the control strip.
@@ -414,6 +551,8 @@ func _vrule() -> ColorRect:
 func _apply_layout() -> void:
 	map_view.cols = MapView.ZOOM_COLS[clampi(int(settings["zoom"]), 0, 2)]
 	map_view.queue_redraw()
+	if phone:
+		return   # phones are always full screen (5.14)
 	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != want:
 		DisplayServer.window_set_mode(want)
@@ -474,8 +613,17 @@ func _build_controls() -> void:
 	text.add_theme_font_size_override("bold_font_size", 22)
 	text.add_theme_constant_override("table_v_separation", 6)
 	text.add_theme_constant_override("table_h_separation", 18)
+	var rows: Array = CONTROLS
+	if phone:
+		# 5.14: touch controls, then the map symbols / class buttons / rules (no keyboard or mouse).
+		var from := 0
+		for i in CONTROLS.size():
+			if CONTROLS[i][0] == "MAP SYMBOLS":
+				from = i
+				break
+		rows = TOUCH_CONTROLS + CONTROLS.slice(from)
 	var bb := "[table=2]"
-	for row in CONTROLS:
+	for row in rows:
 		var left: String = row[0]
 		var right: String = row[1]
 		if right == "":
@@ -516,8 +664,15 @@ func _toggle_controls() -> void:
 
 
 func _notification(what: int) -> void:
-	# R-09: save when the window loses focus or is closed.
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+	# 5.14: the phone's Back button works like Esc.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var esc := InputEventKey.new()
+		esc.keycode = KEY_ESCAPE
+		esc.pressed = true
+		Input.parse_input_event(esc)
+		return
+	# R-09: save when the window loses focus, the app goes to the background, or it is closed.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
 		if game and game_screen and game_screen.visible:
 			game.save_run()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -1019,7 +1174,7 @@ func _build_victory() -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(c)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(820, 0)
+	v.custom_minimum_size = Vector2(_fit(820), 0)
 	v.add_theme_constant_override("separation", 14)
 	c.add_child(v)
 	var crown := TextureRect.new()
@@ -1051,7 +1206,7 @@ func _build_victory() -> void:
 	b1.custom_minimum_size = Vector2(0, 72)
 	row.add_child(b1)
 	var b2 := Button.new()
-	b2.text = "New Run  (Enter)"
+	b2.text = _keyhint("New Run  (Enter)")
 	b2.custom_minimum_size = Vector2(0, 72)
 	b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b2.add_theme_font_size_override("font_size", 24)
@@ -1093,7 +1248,7 @@ func _build_hof() -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(c)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(900, 0)
+	v.custom_minimum_size = Vector2(_fit(900), 0)
 	v.add_theme_constant_override("separation", 14)
 	c.add_child(v)
 	var title := _label("HALL OF FAME", 40, Color("ffd75e"))
@@ -1106,7 +1261,7 @@ func _build_hof() -> void:
 	hof_list.add_theme_color_override("default_color", Color(0.9, 0.87, 0.78))
 	v.add_child(hof_list)
 	var close := Button.new()
-	close.text = "Close  (Esc)"
+	close.text = _keyhint("Close  (Esc)")
 	close.custom_minimum_size = Vector2(0, 66)
 	close.pressed.connect(hof_panel.hide)
 	v.add_child(close)
@@ -1150,7 +1305,7 @@ func _build_shop() -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(c)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(760, 0)
+	v.custom_minimum_size = Vector2(_fit(760), 0)
 	v.add_theme_constant_override("separation", 12)
 	c.add_child(v)
 	var title := _label("MERCHANT", 40, Color("e8c170"))
@@ -1166,7 +1321,7 @@ func _build_shop() -> void:
 	shop_list.add_theme_constant_override("separation", 10)
 	v.add_child(shop_list)
 	var close := Button.new()
-	close.text = "Leave  (Esc)"
+	close.text = _keyhint("Leave  (Esc)")
 	close.custom_minimum_size = Vector2(0, 70)
 	close.pressed.connect(_hide_shop)
 	v.add_child(close)
@@ -1452,8 +1607,10 @@ func _build_settings() -> void:
 		["fullscreen", "Fullscreen  (F11)"],
 	]
 	for row in rows:
+		if phone and row[0] == "fullscreen":
+			continue   # 5.14: always full screen on phones
 		var cb := CheckButton.new()
-		cb.text = row[1]
+		cb.text = _keyhint(row[1])
 		cb.button_pressed = settings[row[0]]
 		cb.custom_minimum_size = Vector2(0, 84)
 		cb.add_theme_font_size_override("font_size", 26)

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the app-menu icon from the hero sprite in art/tiles.png (D-09, D-14).
+"""Generate the app icons from the hero sprite in art/tiles.png (D-09, D-14, R-31).
 
-Usage:  python3 tools/make_icons.py   (run make_tiles.py first)
-Writes: art/icon_512.png   installed by tools/build.sh install as the desktop icon
+Usage:  python3 tools/make_icons.py           desktop icon art/icon_512.png (run make_tiles.py first)
+        python3 tools/make_icons.py android   Android icons made from art/icon_512.png (R-31):
+            art/icon_192.png                       launcher icon (older phones)
+            art/icon_fg_432.png, art/icon_bg_432.png   adaptive icon layers
 Needs:  Pillow
+
+Note: HERO_INDEX and the 16 px crop below predate the 64 px atlas (D-15), so the desktop
+mode no longer finds the hero sprite. The android mode doesn't depend on it.
 """
 import os
 
@@ -52,10 +57,24 @@ def framed(size, sprite_px, border=True, rounded=0.0):
     return img
 
 
+def android():
+    """Android launcher icons, made from the desktop icon so the two always match."""
+    src = Image.open(os.path.join(ART, "icon_512.png")).convert("RGBA")
+    src.resize((192, 192), Image.LANCZOS).save(os.path.join(ART, "icon_192.png"))
+    background(432).save(os.path.join(ART, "icon_bg_432.png"))
+    # Adaptive foreground: transparent, artwork inside the central 66% safe zone.
+    fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+    art = src.resize((288, 288), Image.LANCZOS)
+    fg.alpha_composite(art, ((432 - 288) // 2, (432 - 288) // 2))
+    fg.save(os.path.join(ART, "icon_fg_432.png"))
+    print("Wrote art/icon_192.png, art/icon_fg_432.png, art/icon_bg_432.png")
+
+
 def main():
     framed(512, 384, border=True, rounded=0.18).save(os.path.join(ART, "icon_512.png"))
     print("Wrote art/icon_512.png")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    android() if sys.argv[1:] == ["android"] else main()

@@ -282,6 +282,18 @@ const SECTIONS = [
     ["T-07", "D-23", "Turn New Game+ on, start a run, right-click a few monsters.", "Monsters have about 1.5x HP, +2 to hit and +1 AC; XP and gold drops are 1.5x. A win with it is tagged NG+."],
     ["T-08", "R-30", "Repeat T-01 in ASCII display.", "Flash, light and dust also show in ASCII mode."],
   ]},
+  { key: "U", title: "U. Phone app (R-31)", intro: "Build with <code>tools/android.sh debug</code> (see ANDROID.md), install the APK from Google Drive or over USB, and hold the phone upright.", items: [
+    ["U-01", "R-31", "Run <code>tools/android.sh check</code>, then <code>tools/android.sh debug</code>.", "check shows no FIX lines; debug ends with builds/hollow-king-debug.apk."],
+    ["U-02", "D-13", "Upload the APK to Google Drive, open it on the phone and install it.", "\"Hollow King\" appears in the app drawer with the gold-framed hero icon and opens full screen, upright (portrait)."],
+    ["U-03", "D-25", "Look over the title screen, then open Controls, Settings, Credits and the Hall of Fame.", "Everything fits the width of the screen and is readable without zooming; no Fullscreen switch in Settings; no \"(Esc)\" / \"(M)\" key hints."],
+    ["U-04", "R-31", "Start a run.", "Map at the top, status and message log under it, the 3x3 action buttons (Potion, Ability, Ranged, ...) without key hints, and four big arrow buttons along the bottom edge: left, up, down, right."],
+    ["U-05", "R-31", "Tap each arrow once.", "The hero takes one step that way (or attacks an enemy standing there)."],
+    ["U-06", "R-31", "Hold an arrow down a long corridor; then hold one towards an unseen room with monsters.", "The hero keeps walking while held and stops when you let go, when blocked, when hurt, or as soon as a new enemy comes into view."],
+    ["U-07", "R-31", "Tap a square next to you diagonally; tap a far explored square; tap yourself.", "Diagonal step; auto-walk to the far square; tapping yourself waits (or descends on >)."],
+    ["U-08", "5.14", "During a run press the phone's Back button; press it again; on the title screen press Back.", "First Back opens the pause menu, second closes it; Back on the title screen quits the app."],
+    ["U-09", "R-09", "Mid-run, switch to another app, then swipe the game away; start it again.", "Continue restores the run where you left it."],
+    ["U-10", "R-31", "On the Linux desktop build, start a run.", "Unchanged: control strip under the map with key hints, no arrow buttons; F11 and Fullscreen work."],
+  ]},
 ];
 
 const KEY = "hollowking-smoketest-v3";
