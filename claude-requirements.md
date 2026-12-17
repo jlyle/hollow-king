@@ -272,7 +272,8 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 - **Arrows:** tap = one step or attack that way; **hold** = keep walking (first repeat after 0.3 s, then every 0.14 s). Holding stops when you're hurt, when a new enemy comes into view, or when the way is blocked. Diagonals: tap the square on the map (below). Wait is in the action grid.
 - **Map taps** work as left-clicks do on desktop: tap a neighbouring square to move/attack (diagonals too), a far explored square to auto-walk, yourself to wait (or descend on `>`), an enemy to select it. **Inspect** (right-click on desktop) is not available on phones yet.
 - **Phone Back button:** same as Esc (closes a screen; during a run opens the pause menu; on the title screen quits).
-- **Settings:** no Fullscreen switch on phones (the game is always full screen). Map zoom works as on desktop.
+- **Settings:** no Fullscreen switch on phones (the game is always full screen).
+- **Map zoom on phones:** Small 15 / **Medium 11** (default) / Large 9 squares across, so squares are about 3× bigger than on desktop (41 / 31 / 23). The map follows the hero as usual. Changed 2026-12-16 after Jim's playtest on a Pixel 10: with desktop zoom the map was too small to see.
 - **Controls screen on phones** lists the touch controls and the map symbols, not the keyboard and mouse.
 - Saving: the run is saved whenever the app goes to the background (R-09).
 - **Web build in a phone browser (R-32):** same layout. There's no Back-button handling and no Quit button; add the page to the Home Screen to play full screen.
@@ -359,3 +360,4 @@ A roguelike game for **Linux desktop and Android phones** (D-14; the phone versi
 | 2026-11-28 | R-30 boss victory (5.13), D-23 rewards (crown, New Game+), D-24 Hall of Fame storage added; victory music track and crown tile. |
 | 2026-12-16 | **Phone app back (R-31).** Jim chose "bring back the phone app" with "4 arrows only". D-14 now Linux + Android; D-05, D-12, D-13 updated; D-25, 5.14, B-14 added. Four arrow buttons along the bottom of the phone screen (hold to walk); Android Debug preset, `tools/android.sh`, `ANDROID.md` and launcher icons restored. |
 | 2026-12-16 | **R-32 Web build** (D-26) for testing on a phone: Web export preset, GitHub Actions build + GitHub Pages at jlyle.github.io/hollow-king; phone layout also in phone browsers; no Quit button on the Web build. Repo going public (Jim's choice, C-15). |
+| 2026-12-16 | 5.14: phones use their own map zoom (15 / 11 / 9 squares across instead of 41 / 31 / 23); Jim found the map too small on a Pixel 10. |
