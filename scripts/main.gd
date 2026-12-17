@@ -1871,7 +1871,8 @@ func _build_pause() -> void:
 	_menu_button(v, "Settings", _show_settings)
 	v.add_child(_spacer(10))
 	_menu_button(v, "Save & return to title", _save_and_title)
-	_menu_button(v, "Save & quit", _quit_game)
+	if not OS.has_feature("web"):
+		_menu_button(v, "Save & quit", _quit_game)   # R-32: a browser tab can't quit itself
 	panel.hide()
 
 
@@ -1912,6 +1913,14 @@ var god_typed := ""
 var god_label: Label
 
 func _quit_game() -> void:
+	if OS.has_feature("web"):
+		# R-32: a browser can't close the game. Save and go back to the title instead,
+		# and keep the audio running (releasing it first left the game silent and stuck).
+		if game != null and not game.over and game_screen.visible:
+			game.save_run()
+		pause_panel.hide()
+		_show_title()
+		return
 	if _quitting:
 		return
 	_quitting = true
